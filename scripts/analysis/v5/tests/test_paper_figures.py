@@ -13,6 +13,10 @@ from scripts.analysis.v5.modules.paths import REPO_ROOT
 PAPER = REPO_ROOT.parent / "cbg-benchmark-paper"
 #: Included figures that are drawn, not built from data.
 NOT_DATA = {"benchmark-framework"}
+#: Registered ahead of the paper: Fig. 13(c) is a placeholder until the
+#: latency-troubleshooting (pro-ts) runs exist. Drop a name once the paper
+#: includes it.
+PENDING = {"pareto.cell.seen.ts"}
 
 
 def _uncommented(text: str) -> str:
@@ -32,7 +36,8 @@ def _paper_figures() -> set[str]:
 @pytest.mark.skipif(not (PAPER / "main.tex").is_file(), reason="paper repo not checked out beside this one")
 def test_registry_is_the_papers_data_figures():
     registered = {e.name for es in P.PAPER_FIGURES.values() for e in es}
-    assert registered == _paper_figures()
+    assert registered - PENDING == _paper_figures()
+    assert not PENDING & _paper_figures(), "the paper includes it now: drop it from PENDING"
 
 
 def test_names_are_unique_across_groups():

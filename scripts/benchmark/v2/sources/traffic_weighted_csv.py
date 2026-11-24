@@ -62,7 +62,11 @@ Source kwargs:
                        of a larger universe (the mesh itself samples top targets
                        per location) and need not sum to 1; renormalizing by the
                        mesh total is what makes the fraction meaningful.
-  k / seed / asn_bucket_top_n / min_obs / fold_by — as `GenericCSVSource`.
+  k / seed / asn_bucket_top_n / min_obs / fold_by / eval_rtt_column — as
+                       `GenericCSVSource`. `eval_rtt_column` is what the
+                       latency-troubleshooting profile uses: the subset names the
+                       pairs to score, and the column gives them their (inflated)
+                       eval RTT while fit keeps the mesh's `rtt_ms`.
                        With `fold_by: site`, a fold whose site keeps no
                        weighted flow raises at load (no eval targets).
 """
@@ -106,6 +110,7 @@ class TrafficWeightedCSVSource(GenericCSVSource):
         fold_by: str = "distgeo",
         eval_pair_weight_min: Optional[float] = None,
         eval_kept_traffic_fraction: Optional[float] = None,
+        eval_rtt_column: Optional[str] = None,
     ) -> None:
         if mesh_csv_path is None:
             raise ValueError(
@@ -147,7 +152,7 @@ class TrafficWeightedCSVSource(GenericCSVSource):
         super().__init__(
             slice, setup, mesh_csv_path,
             k=k, seed=seed, asn_bucket_top_n=asn_bucket_top_n, min_obs=min_obs,
-            fold_by=fold_by,
+            fold_by=fold_by, eval_rtt_column=eval_rtt_column,
         )
         self._weighted_csv_path = (
             Path(weighted_csv_path) if weighted_csv_path is not None else None

@@ -1,0 +1,67 @@
+# The paper's pooled latency-troubleshooting (TS) datasets, declared once.
+#
+#   python -m scripts.analysis.v5.cli plot-pareto --group pro-ts
+#   scripts/analysis/v5/create_tf_artifacts.sh --group pro-ts   # every figure below
+#
+# The third objective profile of §8 (Table 2), next to the stress test
+# (pro-paper's seen runs) and content-steering observability (pro-tf). Same
+# shape as pro-tf.yaml: K-fold on the meshes' folds, seen sites only, no LOSO
+# twins. What differs is the eval side -- each run scores the troubleshooting
+# pairs (the VPs that observe higher latency) on their p95 RTT, while every LTD
+# still fits on the mesh's p5 (configs/pro-as0N-troubleshoot.yaml).
+#
+# The TS runs live on the TF machine: their committed configs carry
+# placeholder source paths. Run this there.
+#
+# Under --group, pooled outputs land in _cross/<kind>/pro-ts/ (the seen runs
+# are every member, so no `.seen` suffix).
+
+group_id: pro-ts
+
+runs:
+  seen: [pro-as01-troubleshoot, pro-as02-troubleshoot, pro-as03-troubleshoot]   # K-fold, the meshes' folds
+
+analysis:
+  common:
+    # The MESH bounds, on purpose, as in pro-tf: every TS axis is drawn against
+    # the same D and R_max as the pro-paper figures. R_max is the largest p5
+    # pair RTT, and p95 RTTs can exceed it, so a normalized TS RTT can pass 1.
+    # Do not run report-bounds on this group: it would report that as a
+    # mismatch.
+    dist_norm_km:
+      min: 0.0
+      max: 4387.257
+    rtt_norm_ms:
+      min: 0.0
+      max: 92.395
+
+  plot-error-cdf:
+    layout: pooled
+    unanswered: cut
+    run-id: "@seen"
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+
+  # Bounded, unbounded, and `vp` (correct / wrong split by VP count,
+  # 1 / 2 / 3+) in one call.
+  plot-outcome-bars:
+    layout: [pooled, compare]
+    mode: [bounded, unbounded, vp]
+    run-id: "@seen"
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+
+  # Seen only: writes pareto.cell.seen (unbounded) and pareto.bounded.seen --
+  # Fig. 13(c) once the data exists.
+  plot-pareto:
+    seen: "@seen"
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+
+  # How many troubleshooting VPs measured each TG, and how the single-VP TGs
+  # fall across has-X / no-X. The has-X figure reads each run's
+  # report-sp-pni-cells CSV, which create_tf_artifacts.sh builds per run.
+  plot-vp-obs-hist:
+    layout: [pooled, compare]
+    run-id: "@seen"
+
+  plot-vp-obs-has-x:
+    layout: [pooled, compare]
+    run-id: "@seen"

@@ -1,0 +1,162 @@
+# Latency-troubleshooting profile (paper §8, Table 2): fit on the mesh's p5,
+# score the troubleshooting pairs on their p95.
+#
+# Same K-fold as the mesh and the traffic-weighted runs, so every test TG has a
+# stress-test counterpart in pro-as03-mesh. Two inputs, both placeholders
+# here (the data lives on the TF machine, like the weighted runs):
+#
+#   mesh_csv_path      the mesh with BOTH RTT columns -- `rtt_ms` = p5 (what
+#                      every LTD fits on, exactly as in the mesh runs) and
+#                      `eval_rtt_ms` = p95 (what the scored pairs are geolocated
+#                      from). `eval_rtt_ms` may be empty on pairs outside the
+#                      subset; a scored pair without it is a hard error.
+#   weighted_csv_path  the troubleshooting pairs: `vp_id, target_id` rows for
+#                      the VPs that observe higher latency. Membership only;
+#                      the file's own RTT/weight columns are not read.
+#
+# The source is traffic_weighted_csv in precomputed mode: the subset names the
+# scored pairs, `eval_rtt_column` gives them their eval RTT, and fit keeps
+# every mesh flow of the other K-1 folds (sources/generic_csv.py, "Eval RTT").
+#
+#   snakemake -s scripts/benchmark/v2/Snakefile --configfile configs/pro-as03-troubleshoot.yaml
+#   scripts/analysis/v5/create_tf_artifacts.sh --group pro-ts
+
+run_id: pro-as03-troubleshoot
+
+benchmark:
+  source: traffic_weighted_csv
+  setup: anchors_to_probes
+  slices: [fold_0, fold_1, fold_2, fold_3, fold_4]
+
+  source_kwargs:
+    mesh_csv_path: datasets/final/          # placeholder: mesh with rtt_ms (p5) + eval_rtt_ms (p95)
+    weighted_csv_path: datasets/final/      # placeholder: troubleshooting (vp_id, target_id) pairs
+    eval_rtt_column: eval_rtt_ms
+    k: 5
+    seed: 42
+    asn_bucket_top_n: 20
+
+  enable_fallback: true
+  seed: 42
+
+  combos:
+    - combo_id: vanilla_cbg
+      ltd: low_envelope
+      mtl: planar_circle
+      ctr: geometric_centroid
+      mtl_kwargs:
+        n_pts: 64
+        enable_circle_filter: true
+
+    - combo_id: million_scale_cbg
+      ltd: speed_of_internet
+      mtl: planar_circle
+      ctr: geometric_centroid
+      ltd_kwargs:
+        speed_ratio: 0.6667
+      mtl_kwargs:
+        n_pts: 64
+        enable_circle_filter: true
+
+    - combo_id: octant_cbg_hull
+      ltd: bounded_spline
+      mtl: planar_annulus_weighted
+      ctr: monte_carlo_medoid
+      ltd_kwargs:
+        fit_spline: false
+        cutoff_min_points: 5
+        bin_size_ms: 5.0
+      mtl_kwargs:
+        n_pts: 64
+        enable_circle_filter: true
+        weight_mode: inv_power
+        weight_k: 2
+        highest_weight_only: true
+      ctr_kwargs:
+        n_samples: 1024
+
+    - combo_id: octant_cbg_spl
+      ltd: bounded_spline
+      mtl: planar_annulus_weighted
+      ctr: monte_carlo_medoid
+      ltd_kwargs:
+        fit_spline: true
+        spline_n_knots: 4
+        target_coverage: 0.9
+        cutoff_min_points: 5
+        bin_size_ms: 5.0
+      mtl_kwargs:
+        n_pts: 64
+        enable_circle_filter: true
+        weight_mode: inv_power
+        weight_k: 2
+        highest_weight_only: true
+      ctr_kwargs:
+        n_samples: 1024
+
+    - combo_id: spotter_cbg
+      ltd: normal_dist
+      mtl: gaussian_density
+      ctr: density_argmax
+      ltd_kwargs:
+        deg_mu: 3
+        deg_sigma: 2
+        cutoff_min_points: 5
+      mtl_kwargs:
+        grid: healpix
+        resolution: 128
+        coarse_resolution: 16
+        top_k: 8
+        neighbor_ring: 1
+
+
+analysis:
+  common:
+    # The dataset this run belongs to, for v5's cross-dataset figures.
+    # Declared rather than parsed: v5 used to split the run id on its first
+    # hyphen, which reads `pro` for every run here.
+    dataset_label: PRO-TS AS-C
+    grid: healpix
+    resolution: [128]
+    # Every distance axis is min-max normalized with these bounds, so no
+    # figure prints an absolute distance: min 0 (a prediction on its TG), max
+    # the footprint span D, the largest great-circle distance between any two
+    # VPs or sites pooled over the three pro datasets (4,387.257 km; computed
+    # by scripts/analysis/v5/modules/footprint.py). The same bounds in every
+    # pro config.
+    dist_norm_km:
+      min: 0.0
+      max: 4387.257
+    # Every RTT axis is min-max normalized with these bounds, so no figure
+    # prints an absolute RTT: min 0 (a 0 ms RTT), max the largest (VP, TG)
+    # pair RTT pooled over the three pro mesh datasets (as02's, 92.395 ms).
+    # The same bounds in every pro config.
+    rtt_norm_ms:
+      min: 0.0
+      max: 92.395
+
+    pni_csv: datasets/pni/as2906.csv
+    peer_asn: 2906
+
+  # One block per v5 plotting command that create_analysis_artifacts.sh runs.
+  # `combo_ids` narrows a figure to the methods it names (S-P included only
+  # when `shortest_ping` is listed); an empty block draws every combo on disk.
+  # `--method` on the CLI still wins.
+
+  plot-answer-space: {}
+
+  plot-bipartite-graph: {}
+
+  plot-error-cdf:
+    combo_ids: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
+
+  plot-champion-upset:
+    combo_ids: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
+
+  plot-pni-gap: {}
+
+  plot-pni-cluster-rtt: {}
+
+  plot-outcome-bars: {}
+
+  plot-outcome-map: {}

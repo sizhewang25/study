@@ -86,6 +86,22 @@ column in that mode. On-the-fly mode refuses a weightless mesh, because the
 synthesized 1.0 fill would make any threshold ≤ 1.0 retain 100% of flows —
 a "weighted" run byte-identical to the unweighted one.
 
+### Fitting and scoring on different RTTs: `eval_rtt_column`
+
+Both CSV sources take an optional `eval_rtt_column`. Fit samples always read
+`rtt_ms`; with the kwarg set, eval observations read the named column
+instead. That is the latency-troubleshooting profile
+(`configs/pro-as0N-troubleshoot.yaml`, group `pro-ts`): the mesh carries
+`rtt_ms` = p5 and `eval_rtt_ms` = p95, `traffic_weighted_csv` in precomputed
+mode names the troubleshooting pairs, and every LTD is fitted on p5 but
+scored on p95, on the same K folds as the mesh run.
+
+* Opt-in by name: a mesh that merely has the column evaluates on `rtt_ms`.
+* Every scored observation needs a finite eval RTT > 0; pairs that are never
+  scored (outside the subset) may leave it empty.
+* `manifest.json` records `eval_rtt_column`, and S-P and every v5 figure read
+  the materialized eval observations, so they all see the eval RTT.
+
 ## Pre-split data: GenericPresplitSource
 
 If your train/test split already exists as two separate files, use

@@ -9,8 +9,8 @@ artifact lives. It is the one place that mapping is kept; the paper's
 `figure_io.save_figure`) to `<out_root>/pdf/<name>.pdf` and writes
 `<out_root>/json/<name>.json`: the figure's state (`<stem>.state.json`, its
 provenance) plus the module's data manifest under `data`. `out_root` defaults
-to `<repo>/outputs/paper`. pro-paper and pro-tf publish into the same folder:
-the TF names carry `.tf`.
+to `<repo>/outputs/paper`. pro-paper, pro-tf and pro-ts publish into the same folder:
+the TF names carry `.tf`, the troubleshooting (TS) names `.ts`.
 """
 
 from __future__ import annotations
@@ -79,8 +79,9 @@ PAPER_FIGURES: dict[str, list[Entry]] = {
         # §7
         _seen("cost_box.pooled.heap", "cost", "cost_box.pooled.heap",
               "cost_box.pooled.heap.manifest.json", "plot-cost-box"),
-        *[Entry(n, "pareto", ALL, n, "pareto.manifest.json", "plot-pareto")
-          for n in ("pareto.cell.seen", "pareto.cell.unseen")],
+        # §8 dropped the unseen-site panel (unseen sites moved to App. G), so
+        # only the seen frontier is a paper figure now.
+        Entry("pareto.cell.seen", "pareto", ALL, "pareto.cell.seen", "pareto.manifest.json", "plot-pareto"),
         # Appendix: CBG mechanism figures
         *_MECH,
         # Appendix: case study, SPO vs OCT-H (error distance / D, not pixels)
@@ -99,6 +100,12 @@ PAPER_FIGURES: dict[str, list[Entry]] = {
         _seen("outcome_bars.unbounded.pooled.tf", "classify", "outcome_bars.unbounded.pooled.healpix-128",
               "outcome_bars.unbounded.pooled.healpix-128.manifest.json", "plot-outcome-bars"),
         _seen("pareto.cell.seen.tf", "pareto", "pareto.cell.seen", "pareto.manifest.json", "plot-pareto"),
+    ],
+    # The latency-troubleshooting profile, built on the TF machine too
+    # (create_tf_artifacts.sh --group pro-ts). Fig. 13(c); the paper still
+    # draws a placeholder there, so the registry test lists it as pending.
+    "pro-ts": [
+        _seen("pareto.cell.seen.ts", "pareto", "pareto.cell.seen", "pareto.manifest.json", "plot-pareto"),
     ],
 }
 

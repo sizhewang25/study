@@ -57,6 +57,21 @@ Source kwargs (defaults match the prior VultrCSVSource):
   interconnect_csv_path : Path | str = None — interconnect (PNI) list,
                        `pni_lat, pni_lon` columns at least; required by and
                        only accepted with the two interconnect modes.
+  eval_rtt_column    : str = None   — the column the EVAL observations read
+                       their RTT from (see "Eval RTT" below). None reads
+                       `rtt_ms`, as fit does.
+
+Eval RTT (`eval_rtt_column`):
+  Fit samples always read `rtt_ms`. With `eval_rtt_column` set, the eval
+  observations read that column instead, so one mesh can fit the LTDs on one
+  RTT statistic and score them on another -- e.g. `rtt_ms` = p5 for training,
+  `eval_rtt_ms` = p95 for the latency-troubleshooting profile, where the test
+  RTTs are inflated relative to what the models were fitted on. The column is
+  opt-in by name, so a mesh that merely carries the column evaluates as before.
+  Every observation that reaches eval (after the slice, `min_obs` and any
+  subclass mask) must hold a finite, strictly positive value; a row the eval
+  side never scores may leave it empty. S-P and every v5 figure read the
+  materialized eval observations, so they see the eval RTT too.
 
 Fit distance (`distance`):
   air_distance           — great-circle VP-to-target (`FitSample.distance_km`
@@ -182,7 +197,17 @@ class GenericCSVSource(DataSource):
         fold_by: str = "distgeo",
         distance: str = AIR_DISTANCE,
         interconnect_csv_path: Optional[Path] = None,
+        eval_rtt_column: Optional[str] = None,
     ) -> None:
+        if eval_rtt_column is not None:
+            eval_rtt_column = eval_rtt_column.lower()
+            # Read back with `getattr` on itertuples rows, which only keeps
+            # identifier-safe column names.
+            if not eval_rtt_column.isidentifier():
+                raise ValueError(
+                    f"eval_rtt_column must be an identifier-safe column name, "
+                    f"got {eval_rtt_column!r}"
+                )
         if fold_by not in FOLD_BY:
             raise ValueError(f"unknown fold_by {fold_by!r}; expected one of {FOLD_BY}")
         if distance not in DISTANCE_MODES:
@@ -237,6 +262,9 @@ class GenericCSVSource(DataSource):
         self.interconnect_csv_path = (
             Path(interconnect_csv_path) if interconnect_csv_path is not None else None
         )
+        # Public: `materialize_inputs` records it in the manifest. None means
+        # eval reads `rtt_ms`, like fit.
+        self.eval_rtt_column: Optional[str] = eval_rtt_column
         # Set by `_normalize_weight`: whether the CSV carried a real `weight`
         # column, as opposed to the synthesized 1.0 default. Subclasses that
         # filter on traffic need this to refuse a weightless mesh.
@@ -306,6 +334,7 @@ class GenericCSVSource(DataSource):
 
     def iter_eval_targets(self) -> Iterator[EvalTarget]:
         df = self._ensure_loaded()
+        rtt_col = self.eval_rtt_column or "rtt_ms"
         for tg_id, group in df.groupby("target_id", sort=True):
             tg_id_str = str(tg_id)
             if self._eval_targets is not None and tg_id_str not in self._eval_targets:
@@ -320,10 +349,18 @@ class GenericCSVSource(DataSource):
             for r in group.itertuples(index=False):
                 if not self._keep_obs(r):
                     continue
+                rtt = float(getattr(r, rtt_col))
+                if not (np.isfinite(rtt) and rtt > 0):
+                    raise ValueError(
+                        f"CSV {self._csv_path}: eval RTT column {rtt_col!r} is "
+                        f"{rtt} for the scored pair (vp_id={r.vp_id}, "
+                        f"target_id={r.target_id}); every eval observation "
+                        f"needs a finite RTT > 0"
+                    )
                 obs.append((
                     VpId(str(r.vp_id)),
                     Coord(lat=float(r.vp_lat), lon=float(r.vp_lon)),
-                    Latency(float(r.rtt_ms)),
+                    Latency(rtt),
                 ))
                 obs_weights.append(float(r.weight))
             yield EvalTarget(
@@ -368,6 +405,17 @@ class GenericCSVSource(DataSource):
             )
         df = df.dropna(subset=list(_REQUIRED))
         df = df[df["rtt_ms"] > 0].copy()
+        if self.eval_rtt_column is not None:
+            if self.eval_rtt_column not in df.columns:
+                raise ValueError(
+                    f"CSV {self._csv_path} has no eval RTT column "
+                    f"{self.eval_rtt_column!r} (eval_rtt_column); columns "
+                    f"present: {list(df.columns)}"
+                )
+            # Empty cells stay NaN here and only fail if eval scores the row.
+            df[self.eval_rtt_column] = pd.to_numeric(
+                df[self.eval_rtt_column], errors="coerce"
+            )
         df = self._normalize_weight(df)
         df = self._apply_slice(df, self._slice)
         self._df = df.reset_index(drop=True)

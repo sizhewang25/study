@@ -119,6 +119,11 @@ def materialize_inputs(
     interconnect_csv = getattr(source, "interconnect_csv_path", None)
     if interconnect_csv is not None:
         manifest["interconnect_csv_path"] = str(interconnect_csv)
+    # Which column eval_observations.parquet's RTTs came from, when not the
+    # fit column `rtt_ms` (generic_csv's `eval_rtt_column`).
+    eval_rtt_column = getattr(source, "eval_rtt_column", None)
+    if eval_rtt_column is not None:
+        manifest["eval_rtt_column"] = eval_rtt_column
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return out_dir
 
