@@ -39,7 +39,7 @@ analysis:
     layout: pooled
     unanswered: cut
     run-id: "@seen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   # Bounded, unbounded, and `vp` (correct / wrong split by VP count,
   # 1 / 2 / 3+) in one call.
@@ -47,13 +47,13 @@ analysis:
     layout: [pooled, compare]
     mode: [bounded, unbounded, vp]
     run-id: "@seen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   # Seen only: writes pareto.cell.seen (unbounded) and pareto.bounded.seen --
   # Fig. 13(c) once the data exists.
   plot-pareto:
     seen: "@seen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   # How many troubleshooting VPs measured each TG, and how the single-VP TGs
   # fall across has-X / no-X. The has-X figure reads each run's

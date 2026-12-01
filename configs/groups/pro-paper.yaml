@@ -67,7 +67,7 @@ analysis:
     layout: pooled
     unanswered: cut
     run-id: "@seen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   plot-vp-distance-cdf:
     run-id: "@seen"
@@ -83,7 +83,7 @@ analysis:
     layout: [pooled, compare]
     mode: [bounded, unbounded]
     run-id: "@seen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   plot-x-cell-rtt:
     layout: pooled
@@ -164,7 +164,7 @@ analysis:
   plot-pareto:
     seen: "@seen"
     unseen: "@unseen"
-    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, octant_cbg_spl, spotter_cbg]
+    method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 
   # -- appendix B ----------------------------------------------------------------------
   report-variant-delta:

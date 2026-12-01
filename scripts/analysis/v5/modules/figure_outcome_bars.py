@@ -946,7 +946,7 @@ def render(
                 ax.set_title(f"{tag}{name}  ·  n={n}", fontsize=pt["title"], color=_INK, pad=6)
             ax.set_xticks(xs)
             # Short terms (see `methods.METHOD_TERMS`), so no rotation.
-            ax.set_xticklabels([method_label(m) for m in ranked], fontsize=pt["tick"], color=_INK_2)
+            ax.set_xticklabels([methods.display_label(m) for m in ranked], fontsize=pt["tick"], color=_INK_2)
             # Room on the right of the last bar for its rail and labels;
             # `unbounded` draws no rail, so it needs none.
             pad = 0.0 if mode == UNBOUNDED else 0.25

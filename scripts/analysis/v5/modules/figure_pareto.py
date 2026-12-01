@@ -88,6 +88,7 @@ from scripts.analysis.v5.modules import grid as G  # noqa: E402
 from scripts.analysis.v5.modules import sites as SITES  # noqa: E402
 from scripts.analysis.v5.modules.methods import (  # noqa: E402
     LABEL_HUES,
+    display_label,
     method_colors,
     method_label,
     method_order,
@@ -356,6 +357,7 @@ def _style(ax) -> None:
 
 #: Label nudges in points, `(dx, dy)` from the top of the method's bar, for
 #: methods whose dots sit close: OCT-H and OCT-S share a runtime decade.
+#: Applied only when both are drawn.
 _LABEL_NUDGE = {"OCT-S": (-11, 0), "OCT-H": (11, 0)}
 
 _Y_LABELS = {metric: label for metric, _, label in METRICS}
@@ -391,6 +393,8 @@ def plot_panel(t: pd.DataFrame, out_png: Path, *, metric: str,
     front = t[t["on_frontier"]].sort_values("runtime_p50_ms")
     ax.plot(front["runtime_p50_ms"], 100 * front["acc"], color=E._INK_2,
             lw=0.9, ls=":", zorder=3)
+    # The nudges separate the two Octant labels; with one of them drawn, centre it.
+    nudge = _LABEL_NUDGE if set(_LABEL_NUDGE) <= set(t["method_label"]) else {}
     for r in t[np.isfinite(t["runtime_p50_ms"])].itertuples(index=False):
         hue = colors[r.method]
         x, y = r.runtime_p50_ms, 100 * r.acc
@@ -401,8 +405,8 @@ def plot_panel(t: pd.DataFrame, out_png: Path, *, metric: str,
             fmt="o", ms=3.4, color=hue, mfc=hue if r.on_frontier else E._SURFACE,
             mec=hue, mew=0.9, elinewidth=0.8, capsize=1.6, capthick=0.8, zorder=4,
         )
-        dx, dy = _LABEL_NUDGE.get(r.method_label, (0, 0))
-        ax.annotate(r.method_label, (x, 100 * r.acc_max), xytext=(dx, 1.5 + dy),
+        dx, dy = nudge.get(r.method_label, (0, 0))
+        ax.annotate(display_label(r.method), (x, 100 * r.acc_max), xytext=(dx, 1.5 + dy),
                     textcoords="offset points", ha="center", va="bottom",
                     fontsize=_TEXT_PT, color=hue, zorder=5)
     _style(ax)

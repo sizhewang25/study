@@ -37,7 +37,7 @@ from scripts.analysis.v5.modules import cross  # noqa: E402
 from scripts.analysis.v5.modules import mtl_replay  # noqa: E402
 from scripts.analysis.v5.modules.figure_x_cell_rtt import HUES  # noqa: E402
 from scripts.analysis.v5.modules.mapping import INK, INK_2  # noqa: E402
-from scripts.analysis.v5.modules.methods import method_label  # noqa: E402
+from scripts.analysis.v5.modules.methods import PAPER_NAMES, method_label  # noqa: E402
 from scripts.analysis.v5.modules.paths import MissingArtifactError, RunPaths  # noqa: E402
 from scripts.analysis.v5.modules.status import SHORTEST_PING, solved_mask  # noqa: E402
 
@@ -48,6 +48,9 @@ PNG = {"error": "x_side_error.png", "area": "x_side_area.png", "inside": "x_side
 ERROR_COMBOS = (SHORTEST_PING, "million_scale_cbg", "vanilla_cbg", "octant_cbg_hull", "octant_cbg_spl",
                 "spotter_cbg")
 REGION_COMBOS = ("million_scale_cbg", "vanilla_cbg", "octant_cbg_hull", "octant_cbg_spl")
+#: Scored and written to the JSON (the paper's tables read it) but not drawn:
+#: the paper shows only OCT-H (as "OCT") since 2026-12-01.
+NOT_DRAWN = frozenset({"octant_cbg_spl"})
 SIDES = ("has-X", "no-X")
 SIDE_TICK = {"has-X": "has-$X$", "no-X": "no-$X$"}
 QUANTILES = {"p5": 0.05, "p25": 0.25, "p50": 0.5, "p75": 0.75, "p95": 0.95}
@@ -58,8 +61,9 @@ ERROR_FLOOR = 1e-2
 AREA_FLOOR = 1e-10
 #: Panel sizes, inches: (a) spans a column, (b) and (c) share the row below.
 SIZE_IN = {"error": (3.3, 0.95), "area": (1.62, 0.95), "inside": (1.62, 0.95)}
-#: (b) and (c) form their own figure, each with the legend, and smaller method ticks so OCT-H/OCT-S do not touch.
-REGION_XFONT = 5.2
+#: (b) and (c) form their own figure, each with the legend. Method ticks were 5.2 pt so
+#: OCT-H/OCT-S did not touch; with OCT-S no longer drawn they match (a).
+REGION_XFONT = 6
 BOX_W = 0.34
 #: Headroom either side of the data on a log axis, as a factor.
 Y_PAD = 1.6
@@ -151,7 +155,7 @@ def summarize(err: pd.DataFrame, reg: pd.DataFrame) -> dict:
 
 
 def _style(ax, terms: list[str], ylabel: str, *, xfont: float = 6) -> None:
-    ax.set_xticks(range(len(terms)), terms, fontsize=xfont)
+    ax.set_xticks(range(len(terms)), [PAPER_NAMES.get(t, t) for t in terms], fontsize=xfont)
     ax.set_xlim(-0.6, len(terms) - 0.4)
     ax.set_ylabel(ylabel, fontsize=6.5)
     ax.tick_params(axis="both", labelsize=6, length=2, pad=1.5)
@@ -240,8 +244,8 @@ def build(runs: list[RunPaths], D_km: dict[str, float], *, analysis_root: Path |
     stats = summarize(err, reg)
     run_ids = sorted(r.run_id for r in runs)
     out_dir = cross.cross_dir(run_ids, analysis_root=analysis_root, kind=KIND)
-    e_terms = [method_label(c) for c in ERROR_COMBOS]
-    r_terms = [method_label(c) for c in REGION_COMBOS]
+    e_terms = [method_label(c) for c in ERROR_COMBOS if c not in NOT_DRAWN]
+    r_terms = [method_label(c) for c in REGION_COMBOS if c not in NOT_DRAWN]
     written = {
         "error": render_boxes(stats["error_over_D"], e_terms, scale=ERROR_SCALE, floor=ERROR_FLOOR,
                               ylabel="Norm. error dist.\n" + r"($10^{-3}$)", size=SIZE_IN["error"],

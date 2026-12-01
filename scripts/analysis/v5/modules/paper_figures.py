@@ -75,7 +75,7 @@ PAPER_FIGURES: dict[str, list[Entry]] = {
         # §6.5
         *[_seen(f"step_heading.{m}", "step-heading", f"step_heading.{m}", "step_heading.json",
                 "plot-step-heading")
-          for m in ("SOI", "VAN", "OCT-H", "OCT-S", "SPO")],
+          for m in ("SOI", "VAN", "OCT-H", "SPO")],  # OCT-S (Fig. 11d) left the paper 2026-12-01
         # §7
         _seen("cost_box.pooled.heap", "cost", "cost_box.pooled.heap",
               "cost_box.pooled.heap.manifest.json", "plot-cost-box"),

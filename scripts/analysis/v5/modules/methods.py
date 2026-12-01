@@ -99,6 +99,18 @@ def method_label(method: str) -> str:
     return METHOD_LABELS.get(method, method.replace("_", " "))
 
 
+#: Term -> the name the paper prints, where the two differ. The paper calls
+#: OCT-H plain "OCT" (2026-11-30, cbg-benchmark-paper background.tex). Drawn
+#: text only: manifests, hues, `TERM_ORDER` and every lookup keep the term.
+PAPER_NAMES: dict[str, str] = {"OCT-H": "OCT"}
+
+
+def display_label(method: str) -> str:
+    """The name a figure draws for a combo id: its term, under the paper's name."""
+    term = method_label(method)
+    return PAPER_NAMES.get(term, term)
+
+
 def method_term_table(methods) -> dict[str, str]:
     """`term -> full name` for the terms `methods` use, for a manifest."""
     terms = {method_label(m) for m in methods}

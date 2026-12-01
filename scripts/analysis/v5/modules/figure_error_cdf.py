@@ -126,6 +126,7 @@ from scripts.analysis.v5.modules import dist_norm as DN
 from scripts.analysis.v5.modules import grid as G
 from scripts.analysis.v5.modules.methods import (
     method_colors,
+    display_label,
     method_label,
     method_order,
     method_term_table,
@@ -809,14 +810,14 @@ def plot_cdf(
     that caller passes its own order, its own `method -> line kwargs` and its
     own `method -> legend term`. Left unset, all three fall back to the
     package's: `curve_order`, `_curve_style` over `method_colors`, and
-    `method_label`.
+    `display_label`.
     """
     from matplotlib.lines import Line2D
 
     order = list(order) if order is not None else curve_order(table)
     colors = method_colors(order)
     style = style_fn if style_fn is not None else (lambda m: _curve_style(m, colors))
-    label = label_fn if label_fn is not None else method_label
+    label = label_fn if label_fn is not None else display_label
 
     fig, ax = plt.subplots(figsize=figsize)
     fig.patch.set_facecolor(_SURFACE)

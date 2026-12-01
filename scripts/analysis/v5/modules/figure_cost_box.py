@@ -107,6 +107,7 @@ from scripts.analysis.v5.modules import cost as C  # noqa: E402
 from scripts.analysis.v5.modules import cross  # noqa: E402
 from scripts.analysis.v5.modules import figure_error_cdf as E  # noqa: E402
 from scripts.analysis.v5.modules.methods import (  # noqa: E402
+    display_label,
     method_colors,
     method_label,
     method_order,
@@ -149,7 +150,7 @@ OVERLAY_DASH = (0, (2.4, 1.4))
 #: Key text for an overlay variant. Its `methods.METHOD_LABELS` term
 #: (OCT-H-GEO) is not one the paper defines, so the key spells out the change.
 OVERLAY_LABELS: dict[str, str] = {
-    "octant_cbg_hull_geo": "OCT-H with GEO EST",
+    "octant_cbg_hull_geo": "OCT with GEO EST",  # the paper's name for OCT-H
     "octant_cbg_spl_geo": "OCT-S with GEO EST",
 }
 
@@ -457,7 +458,7 @@ def plot_boxes(
     _style_log_axis(ax_mem, MEMORY_AXIS_LABEL, side="right")
     ax_rt.set_xlim(-0.6, len(methods) - 0.4)
     ax_rt.set_xticks(xs)
-    ax_rt.set_xticklabels([method_label(m) for m in methods], fontsize=E._TICK_PT + 0.5,
+    ax_rt.set_xticklabels([display_label(m) for m in methods], fontsize=E._TICK_PT + 0.5,
                           color=E._INK)
     ax_rt.tick_params(axis="x", length=0)
     # Horizontal grid from the runtime axis only: one set of lines, one axis.
