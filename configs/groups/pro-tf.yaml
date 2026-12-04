@@ -49,6 +49,10 @@ analysis:
 
   # Seen only: writes pareto.cell.seen (unbounded) and pareto.bounded.seen.
   plot-pareto:
+    # The TF runs re-timed without tracemalloc (scripts/analysis/v5/run_tf.sh
+    # writes them here); the old v2 root is traced (inflated 3-7x).
+    # create_tf_artifacts.sh reads this same key for its check-timing.
+    outputs-root: outputs/benchmark/v2-notrace
     seen: "@seen"
     method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
 

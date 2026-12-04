@@ -152,7 +152,13 @@ analysis:
   # -- §6 overhead ------------------------------------------------------------------
   # S-P has no cost and OCT-S costs what OCT-H does, so neither takes a slot;
   # OCT-H's geometric-centroid twin is drawn dashed on OCT-H's slot.
+  # Runtimes come from the runs timed without tracemalloc (v2-notrace; the
+  # default v2 root holds the traced runs, inflated 3-7x). plot-pareto names
+  # the same root, and create_paper_artifacts.sh reads it from there for its
+  # check-timing preflight. Mesh timed at -j 8 (2026-11-07), LOSO at -j 16
+  # (2026-12-04) on the same 8-core/16-thread machine.
   plot-cost-box:
+    outputs-root: outputs/benchmark/v2-notrace
     layout: pooled
     run-id: "@seen"
     method: [million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]
@@ -162,6 +168,7 @@ analysis:
 
   # -- §7 comprehensive --------------------------------------------------------------
   plot-pareto:
+    outputs-root: outputs/benchmark/v2-notrace    # see plot-cost-box
     seen: "@seen"
     unseen: "@unseen"
     method: [shortest_ping, million_scale_cbg, vanilla_cbg, octant_cbg_hull, spotter_cbg]

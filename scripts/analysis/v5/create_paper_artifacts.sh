@@ -31,9 +31,12 @@
 # Runtimes are quotable only from runs benchmarked after 2026-11-07, when the
 # benchmark stopped timing under tracemalloc (3-7x slower); the `preflight`
 # section's `check-timing` fails on older runs. Snakemake skips cells already
-# on disk, so re-time an existing run with
+# on disk, so re-time a run into the group's benchmark root (BENCH_ROOT below,
+# outputs/benchmark/v2-notrace for pro-paper) with
 #   snakemake -s scripts/benchmark/v2/Snakefile --configfile configs/<run>.yaml \
-#       --forcerun run_combo -j <cores>
+#       --config outputs_root=outputs/benchmark/v2-notrace -j 16
+# (one single-threaded job per CPU; tasks/20261204-notrace-cost-pareto-figs/
+# retime_notrace.sh pins the BLAS threads and runs one network at a time).
 # Predictions are unchanged by the re-run; only the timing and heap columns are.
 #
 # Deliberately NOT `set -e`, as in create_analysis_artifacts.sh: failures are
@@ -78,6 +81,20 @@ if [ "${#MESH[@]}" -eq 0 ] || [ "${#LOSO[@]}" -eq 0 ]; then
   exit 1
 fi
 
+# The benchmark root the runtime figures read, declared once in the group file
+# (`outputs-root` under plot-pareto / plot-cost-box; they must agree), else the
+# CLI default. check-timing and paper_stats read the same root, so a traced run
+# under it fails the preflight instead of building silently.
+BENCH_ROOT=$(python -c 'import sys
+from scripts.analysis.v5.modules.labels import load_group
+a = load_group(sys.argv[1]).get("analysis") or {}
+roots = {c: (a.get(c) or {}).get("outputs-root") for c in ("plot-cost-box", "plot-pareto")}
+roots = {c: r for c, r in roots.items() if r}
+if len(set(roots.values())) > 1:
+    sys.exit(f"group {sys.argv[1]}: runtime commands disagree on outputs-root: {roots}")
+print(next(iter(roots.values()), "outputs/benchmark/v2"))' "$GROUP") || exit 1
+echo "benchmark root for runtimes: $BENCH_ROOT"
+
 FAILED=()
 N_OK=0
 R=_setup
@@ -111,7 +128,7 @@ section() { R=$1; printf '\n==================== %s ====================\n' "$1"
 # fails (and is listed in the summary) until those runs are re-run. Everything
 # else still builds: accuracy does not depend on it.
 section "preflight"
-run check-timing $V5 check-timing $(printf -- '--run-id %s ' "${MESH[@]}" "${LOSO[@]}")
+run check-timing $V5 check-timing --outputs-root "$BENCH_ROOT" $(printf -- '--run-id %s ' "${MESH[@]}" "${LOSO[@]}")
 
 section "prerequisites"
 for r in "${MESH[@]}" "${LOSO[@]}" "$RIPE"; do
@@ -256,7 +273,7 @@ grun report-paper
 # _cross/paper/<group>/paper_stats.json. A one-off for the current draft, not
 # in git: skipped on a checkout without it (paper_values reads the artifacts).
 if [ -f scripts/analysis/v5/paper_stats.py ]; then
-  run paper-stats python -m scripts.analysis.v5.paper_stats --group "$GROUP"
+  run paper-stats python -m scripts.analysis.v5.paper_stats --group "$GROUP" --outputs-root "$BENCH_ROOT"
 else
   echo "(paper_stats.py not checked out; skipped)"
 fi
