@@ -79,9 +79,10 @@ PAPER_FIGURES: dict[str, list[Entry]] = {
         # §7
         _seen("cost_box.pooled.heap", "cost", "cost_box.pooled.heap",
               "cost_box.pooled.heap.manifest.json", "plot-cost-box"),
-        # §8 dropped the unseen-site panel (unseen sites moved to App. G), so
-        # only the seen frontier is a paper figure now.
+        # §8 Fig. pareto: (a) label-covered sites (meshes) and (c) uncovered
+        # sites (LOSO twins); (b), the TF panel, is pro-tf's.
         Entry("pareto.cell.seen", "pareto", ALL, "pareto.cell.seen", "pareto.manifest.json", "plot-pareto"),
+        Entry("pareto.cell.unseen", "pareto", ALL, "pareto.cell.unseen", "pareto.manifest.json", "plot-pareto"),
         # Appendix: CBG mechanism figures
         *_MECH,
         # Appendix: case study, SPO vs OCT-H (error distance / D, not pixels)

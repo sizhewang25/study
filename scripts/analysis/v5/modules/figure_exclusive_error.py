@@ -65,7 +65,7 @@ from scripts.analysis.v5.modules import cross  # noqa: E402
 from scripts.analysis.v5.modules import dist_norm as DN  # noqa: E402
 from scripts.analysis.v5.modules import grid as G  # noqa: E402
 from scripts.analysis.v5.modules import methods  # noqa: E402
-from scripts.analysis.v5.modules.methods import method_colors, method_label  # noqa: E402
+from scripts.analysis.v5.modules.methods import display_label, method_colors, method_label  # noqa: E402
 from scripts.analysis.v5.modules.figure_io import save_figure  # noqa: E402
 from scripts.analysis.v5.modules.paths import RunPaths  # noqa: E402
 
@@ -171,8 +171,8 @@ def pair_slug(method_a: str, method_b: str) -> str:
 def cohort_labels(method_a: str, method_b: str) -> dict[str, str]:
     """`cohort -> legend label`."""
     return {
-        CT.COHORT_ONLY_A: f"{method_label(method_a)} only",
-        CT.COHORT_ONLY_B: f"{method_label(method_b)} only",
+        CT.COHORT_ONLY_A: f"{display_label(method_a)} only",
+        CT.COHORT_ONLY_B: f"{display_label(method_b)} only",
     }
 
 

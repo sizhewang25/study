@@ -221,7 +221,7 @@ def render_inside(stats: dict, terms: list[str], *, size: tuple[float, float], o
                    edgecolor=HUES[side == "has-X"], linewidth=0.6)
     ax.set_ylim(0, 100)
     ax.set_yticks([0, 25, 50, 75, 100])
-    _style(ax, terms, "TG inside (%)", xfont=xfont)
+    _style(ax, terms, "TG inclusion rate (%)", xfont=xfont)
     if legend:
         _legend(fig)
     return _save(fig, out_png)
@@ -251,7 +251,7 @@ def build(runs: list[RunPaths], D_km: dict[str, float], *, analysis_root: Path |
                               ylabel="Norm. error dist.\n" + r"($10^{-3}$)", size=SIZE_IN["error"],
                               out_png=out_dir / PNG["error"]),
         "area": render_boxes(stats["area_over_D2"], r_terms, scale=1.0, floor=AREA_FLOOR,
-                             ylabel="Norm. area", size=SIZE_IN["area"],
+                             ylabel="Intersection area", size=SIZE_IN["area"],
                              out_png=out_dir / PNG["area"], decade_step=2, xfont=REGION_XFONT),
         "inside": render_inside(stats["tg_inside_pct"], r_terms, size=SIZE_IN["inside"],
                                 out_png=out_dir / PNG["inside"], xfont=REGION_XFONT),

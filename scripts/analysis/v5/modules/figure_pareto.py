@@ -48,7 +48,7 @@ dataset range is a shaded band (bottom edge its worst network, top its best),
 the line's equivalent of a dot's vertical bar. Most of its width is how much
 easier AS-A is for every method, so a dot inside the band can still beat S-P
 in every network (`pareto.pairs.csv`). The
-frontier members are joined by a dotted line, fastest first.
+frontier members are joined by a bold dashed line, fastest first.
 
 The frontier is on the pooled accuracies. Whether two methods really differ is
 `pareto.pairs.csv`: per pair, the accuracy difference in every dataset (mean,
@@ -124,12 +124,13 @@ NAMES = {
     "manifest": "pareto.manifest.json",
 }
 
-#: One panel per file, drawn at about its printed size: the four print in one
-#: row across the text width (~1.7 in each), so the text prints as stated.
-PANEL_FIGSIZE = (1.85, 1.5)
-_LABEL_PT = 6.5
-_TICK_PT = 6.0
-_TEXT_PT = 6.0
+#: One panel per file, drawn at its printed size: three print in one row at
+#: 0.32 of the acmsmall text width (~126 pt, 1.75 in each), so the text prints
+#: as stated. Short and wide (2026-12-04 page cut): the row costs ~1 in of height.
+PANEL_FIGSIZE = (1.75, 1.0)
+_LABEL_PT = 7.5
+_TICK_PT = 7.0
+_TEXT_PT = 7.0
 
 _TGS_COLUMNS = ("tg_id", "tg_lat", "tg_lon", "status", "cell_label", C.GRID_OFFSET)
 
@@ -371,13 +372,14 @@ def limits(table: pd.DataFrame) -> tuple[tuple[float, float], tuple[float, float
     timed = table[np.isfinite(table["runtime_p50_ms"])]
     xs = np.concatenate([timed["runtime_p25_ms"], timed["runtime_p75_ms"]])
     ys = 100 * np.concatenate([table["acc_min"], table["acc_max"]])
+    # Headroom above 100 for the labels drawn over the bars; ticks stop at 100.
     return ((xs.min() / 1.6, xs.max() * 1.6),
-            (max(0.0, ys.min() - 6), min(100.0, ys.max() + 12)))
+            (max(0.0, ys.min() - 6), min(112.0, ys.max() + 18)))
 
 
 def plot_panel(t: pd.DataFrame, out_png: Path, *, metric: str,
                xlim: tuple[float, float], ylim: tuple[float, float]) -> Path:
-    """One (metric, regime) panel: dots with bars, frontier dotted, S-P a line."""
+    """One (metric, regime) panel: dots with bars, frontier bold dashed, S-P a light dotted line."""
     fig, ax = plt.subplots(figsize=PANEL_FIGSIZE)
     colors = method_colors(t["method"].unique())
     sp = t[t["method"] == SHORTEST_PING]
@@ -387,12 +389,15 @@ def plot_panel(t: pd.DataFrame, out_png: Path, *, metric: str,
         # enough to read apart from the major gridlines it overlaps.
         ax.axhspan(100 * r.acc_min, 100 * r.acc_max,
                    color=LABEL_HUES["S-P"], alpha=SP_BAND_ALPHA, lw=0, zorder=1)
-        ax.axhline(100 * r.acc, color=LABEL_HUES["S-P"], lw=0.8, ls=(0, (4, 2)), zorder=2)
+        # Lighter than the frontier: a reference, not the result.
+        ax.axhline(100 * r.acc, color=LABEL_HUES["S-P"], lw=0.7, ls=(0, (1, 1.5)), zorder=2)
+        # Under the line: the bars of the methods above it reach down to it.
         ax.text(1.0, 100 * r.acc, "S-P ", transform=ax.get_yaxis_transform(),
-                ha="right", va="bottom", fontsize=_TEXT_PT, color=LABEL_HUES["S-P"])
+                ha="right", va="top", fontsize=_TEXT_PT, color=LABEL_HUES["S-P"])
+    sp_acc = 100 * sp.iloc[0].acc if len(sp) else -np.inf
     front = t[t["on_frontier"]].sort_values("runtime_p50_ms")
     ax.plot(front["runtime_p50_ms"], 100 * front["acc"], color=E._INK_2,
-            lw=0.9, ls=":", zorder=3)
+            lw=1.4, ls=(0, (4, 2)), zorder=3)
     # The nudges separate the two Octant labels; with one of them drawn, centre it.
     nudge = _LABEL_NUDGE if set(_LABEL_NUDGE) <= set(t["method_label"]) else {}
     for r in t[np.isfinite(t["runtime_p50_ms"])].itertuples(index=False):
@@ -406,12 +411,17 @@ def plot_panel(t: pd.DataFrame, out_png: Path, *, metric: str,
             mec=hue, mew=0.9, elinewidth=0.8, capsize=1.6, capthick=0.8, zorder=4,
         )
         dx, dy = nudge.get(r.method_label, (0, 0))
-        ax.annotate(display_label(r.method), (x, 100 * r.acc_max), xytext=(dx, 1.5 + dy),
-                    textcoords="offset points", ha="center", va="bottom",
+        # Above the bar, or under it for a method below S-P's line, so the label
+        # stays off the line and its label.
+        below = y < sp_acc
+        ax.annotate(display_label(r.method), (x, 100 * (r.acc_min if below else r.acc_max)),
+                    xytext=(dx, (-1.5 if below else 1.5) + dy),
+                    textcoords="offset points", ha="center", va="top" if below else "bottom",
                     fontsize=_TEXT_PT, color=hue, zorder=5)
     _style(ax)
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
+    ax.set_yticks([v for v in (0, 50, 100) if ylim[0] <= v <= ylim[1]])
     ax.set_xlabel("Runtime per TG (ms)", fontsize=_LABEL_PT, color=E._INK_2, labelpad=1)
     ax.set_ylabel(_Y_LABELS[metric], fontsize=_LABEL_PT, color=E._INK_2, labelpad=1)
     fig.tight_layout(pad=0.2)
@@ -459,7 +469,7 @@ def _manifest(groups: dict[str, list[str]], methods: list[str], table: pd.DataFr
             "dot": "p50", "bar": "p25-p75", "scale": "log",
             "regime_cost": "each panel uses its own regime's runtime",
         },
-        "shortest_ping": "no timed stage: a dashed horizontal line at its pooled accuracy, a band from "
+        "shortest_ping": "no timed stage: a dotted horizontal line at its pooled accuracy, a band from "
                          "its worst to its best network, and the zero-cost "
                          "frontier point; a CBG method must beat its accuracy",
         "frontier": {f"{g}/{m}": list(table[(table.regime == g) & (table.metric == m)

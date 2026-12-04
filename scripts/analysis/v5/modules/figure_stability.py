@@ -96,7 +96,7 @@ from scripts.analysis.v5.modules import cross  # noqa: E402
 from scripts.analysis.v5.modules import dist_norm as DN  # noqa: E402
 from scripts.analysis.v5.modules import grid as G  # noqa: E402
 from scripts.analysis.v5.modules import methods  # noqa: E402
-from scripts.analysis.v5.modules.methods import method_colors, method_label  # noqa: E402
+from scripts.analysis.v5.modules.methods import display_label, method_colors, method_label  # noqa: E402
 from scripts.analysis.v5.modules.figure_io import save_figure  # noqa: E402
 from scripts.analysis.v5.modules.paths import RunPaths  # noqa: E402
 
@@ -455,7 +455,7 @@ def render(
     if fig_size is None:
         fig_size = _RATIO_FIG_SIZE if figure == RATIO else (_FIG_W, _FIG_H)
     inks = [method_colors(methods_)[m] for m in methods_]
-    labels = [method_label(m) for m in methods_]
+    labels = [display_label(m) for m in methods_]  # drawn text: the paper's names
 
     fig, ax = plt.subplots(figsize=fig_size)
     fig.patch.set_facecolor(_SURFACE)

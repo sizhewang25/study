@@ -86,7 +86,7 @@ from scripts.analysis.v5.modules import contest as CT  # noqa: E402
 from scripts.analysis.v5.modules import cross  # noqa: E402
 from scripts.analysis.v5.modules import grid as G  # noqa: E402
 from scripts.analysis.v5.modules import methods  # noqa: E402
-from scripts.analysis.v5.modules.methods import method_colors, method_label  # noqa: E402
+from scripts.analysis.v5.modules.methods import display_label, method_colors, method_label  # noqa: E402
 from scripts.analysis.v5.modules.figure_io import save_figure  # noqa: E402
 from scripts.analysis.v5.modules.paths import RunPaths  # noqa: E402
 
@@ -158,8 +158,8 @@ def pair_slug(method_a: str, method_b: str) -> str:
 
 def category_names(method_a: str, method_b: str) -> dict[str, str]:
     return {
-        CT.A_WINS: f"{method_label(method_a)} wins",
-        CT.B_WINS: f"{method_label(method_b)} wins",
+        CT.A_WINS: f"{display_label(method_a)} wins",
+        CT.B_WINS: f"{display_label(method_b)} wins",
     }
 
 
